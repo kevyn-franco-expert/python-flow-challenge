@@ -1,0 +1,114 @@
+{% extends 'crm/base.html' %}
+
+{% block title %}Customer List - CRM System{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+        <h2>Customer List</h2>
+        <div style="color: #666; font-size: 0.9rem;">
+            Total: {{ customer_data|length }} customers
+        </div>
+    </div>
+
+    <form method="get" style="margin-bottom: 2rem;">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 1rem;">
+            <div>
+                <label style="display: block; margin-bottom: 0.5rem; font-weight: 500;">Search</label>
+                {{ filter.form.search }}
+            </div>
+            <div>
+                <label style="display: block; margin-bottom: 0.5rem; font-weight: 500;">Birthday Filter</label>
+                {{ filter.form.birthday_filter }}
+            </div>
+            <div>
+                <label style="display: block; margin-bottom: 0.5rem; font-weight: 500;">Company</label>
+                {{ filter.form.company }}
+            </div>
+            {% if user.is_superuser %}
+            <div>
+                <label style="display: block; margin-bottom: 0.5rem; font-weight: 500;">Sales Rep</label>
+                {{ filter.form.sales_rep }}
+            </div>
+            {% endif %}
+        </div>
+        <div style="display: flex; gap: 0.5rem;">
+            <button type="submit" class="btn btn-primary">Apply Filters</button>
+            <a href="{% url 'customer_list' %}" class="btn btn-secondary">Clear</a>
+        </div>
+    </form>
+
+    <div style="margin-bottom: 1rem;">
+        <strong>Sort by:</strong>
+        <a href="?sort=name&{{ filter.form.as_url }}" 
+           class="btn {% if current_sort == 'name' %}btn-primary{% else %}btn-secondary{% endif %}"
+           style="margin-left: 0.5rem;">Name</a>
+        <a href="?sort=company&{{ filter.form.as_url }}" 
+           class="btn {% if current_sort == 'company' %}btn-primary{% else %}btn-secondary{% endif %}">Company</a>
+        <a href="?sort=birthday&{{ filter.form.as_url }}" 
+           class="btn {% if current_sort == 'birthday' %}btn-primary{% else %}btn-secondary{% endif %}">Birthday</a>
+        <a href="?sort=last_interaction&{{ filter.form.as_url }}" 
+           class="btn {% if current_sort == 'last_interaction' %}btn-primary{% else %}btn-secondary{% endif %}">Last Interaction</a>
+    </div>
+
+    <div style="overflow-x: auto;">
+        <table style="width: 100%; border-collapse: collapse;">
+            <thead>
+                <tr style="background: #f8f9fa; border-bottom: 2px solid #dee2e6;">
+                    <th style="padding: 1rem; text-align: left; font-weight: 600;">Name</th>
+                    <th style="padding: 1rem; text-align: left; font-weight: 600;">Company</th>
+                    <th style="padding: 1rem; text-align: left; font-weight: 600;">Birthday</th>
+                    <th style="padding: 1rem; text-align: left; font-weight: 600;">Last Interaction</th>
+                    {% if user.is_superuser %}
+                    <th style="padding: 1rem; text-align: left; font-weight: 600;">Sales Rep</th>
+                    {% endif %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in customer_data %}
+                <tr style="border-bottom: 1px solid #dee2e6;">
+                    <td style="padding: 1rem;">{{ item.customer.full_name }}</td>
+                    <td style="padding: 1rem;">{{ item.customer.company.name }}</td>
+                    <td style="padding: 1rem;">{{ item.customer.birth_date|date:"F j" }}</td>
+                    <td style="padding: 1rem;">
+                        {% if item.interaction %}
+                            {{ item.interaction.time_ago }} ({{ item.interaction.type }})
+                        {% else %}
+                            <span style="color: #999;">No interactions</span>
+                        {% endif %}
+                    </td>
+                    {% if user.is_superuser %}
+                    <td style="padding: 1rem;">{{ item.customer.sales_rep.get_full_name }}</td>
+                    {% endif %}
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="{% if user.is_superuser %}5{% else %}4{% endif %}" 
+                        style="padding: 2rem; text-align: center; color: #999;">
+                        No customers found.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<style>
+    select, input[type="text"] {
+        width: 100%;
+        padding: 0.5rem;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+        font-size: 0.9rem;
+    }
+    select:focus, input[type="text"]:focus {
+        outline: none;
+        border-color: #3498db;
+        box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1);
+    }
+    tbody tr:hover {
+        background: #f8f9fa;
+    }
+</style>
+{% endblock %}
